@@ -1,7 +1,7 @@
 import brcypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import User from '../models/User.js';
+import User from '../models/user.js';
 import Session from '../models/session.js';
 
 const ACCESS_TOKEN_TTL = '30m'; // Thời gian sống của access token

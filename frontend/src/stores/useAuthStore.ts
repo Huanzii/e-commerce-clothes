@@ -9,58 +9,43 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   loading: false,
 
-  setAccessToken: (accessToken) => {
-    set({ accessToken });
-  },
-  clearState: () => {
-    set({ accessToken: null, user: null, loading: false });
-  },
+  setAccessToken: (accessToken) => set({ accessToken }),
+
+  clearState: () => set({ accessToken: null, user: null, loading: false }),
 
   signUp: async (username, password, email, phone, firstName, lastName) => {
     try {
       set({ loading: true });
-
-      //  gọi api
-      await authService.signUp(
-        username,
-        password,
-        email,
-        phone,
-        firstName,
-        lastName,
-      );
-
-      toast.success(
-        "Đăng ký thành công! Bạn sẽ được chuyển sang trang đăng nhập.",
-      );
+      await authService.signUp(username, password, email, phone, firstName, lastName);
+      toast.success("Đăng ký thành công! Chuyển sang trang đăng nhập.");
     } catch (error) {
-      console.error(error);
-      let errorMessage = "Đăng ký không thành công. Vui lòng thử lại!";
-
-      if (isAxiosError(error)) {
-        errorMessage = error.response?.data?.message || errorMessage;
-      }
-      toast.error(errorMessage);
+      const msg = isAxiosError(error)
+        ? error.response?.data?.message
+        : "Đăng ký không thành công. Vui lòng thử lại!";
+      toast.error(msg);
       throw error;
     } finally {
       set({ loading: false });
     }
   },
 
-  signIn: async (username, password) => {
+  signIn: async (identifier, password) => {
     try {
       set({ loading: true });
+      const { accessToken } = await authService.signIn(identifier, password);
+      set({ accessToken });
 
-      const { accessToken } = await authService.signIn(username, password);
-      get().setAccessToken(accessToken);
+      // Lấy thông tin user sau khi đăng nhập
+      const user = await authService.fetchMe();
+      set({ user });
 
-      await get().fetchMe();
-
-      toast.success("Chào mừng bạn quay lại với Moji 🎉");
+      toast.success(`Chào mừng ${user.displayName} 🎉`);
     } catch (error) {
       get().clearState();
-      console.error(error);
-      toast.error("Đăng nhập không thành công!");
+      const msg = isAxiosError(error)
+        ? error.response?.data?.message
+        : "Đăng nhập không thành công!";
+      toast.error(msg);
       throw error;
     } finally {
       set({ loading: false });
@@ -69,12 +54,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   signOut: async () => {
     try {
-      get().clearState();
       await authService.signOut();
-      toast.success("Logout thành công!");
+      get().clearState();
+      toast.success("Đăng xuất thành công!");
     } catch (error) {
       console.error(error);
-      toast.error("Lỗi xảy ra khi logout. Hãy thử lại!");
+      get().clearState();
+      toast.error("Lỗi khi đăng xuất");
     }
   },
 
@@ -82,12 +68,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true });
       const user = await authService.fetchMe();
-
       set({ user });
     } catch (error) {
-      console.error(error);
-      set({ user: null, accessToken: null });
-      toast.error("Lỗi xảy ra khi lấy dữ liệu người dùng. Hãy thử lại!");
+      // Chỉ clear token khi 401
+      if (isAxiosError(error) && error.response?.status === 401) {
+        get().clearState();
+      } else {
+        set({ user: null });
+      }
+      
+      throw error;
     } finally {
       set({ loading: false });
     }
@@ -95,21 +85,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   refresh: async () => {
     try {
-      set({ loading: true });
-      const { user, fetchMe, setAccessToken } = get();
       const accessToken = await authService.refresh();
-
-      setAccessToken(accessToken);
-
-      if (!user) {
-        await fetchMe();
-      }
+      set({ accessToken });
+      // KHÔNG gọi fetchMe() 
     } catch (error) {
-      console.error(error);
-      toast.error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
       get().clearState();
-    } finally {
-      set({ loading: false });
+      // Không toast — refresh
+      throw error;
     }
   },
 }));
