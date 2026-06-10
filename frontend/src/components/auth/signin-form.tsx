@@ -104,6 +104,11 @@ export function SigninForm({
                   Đăng ký
                 </a>
               </div>
+              <div className="flex justify-center mb-4">
+            <a href="/forgot-password" className="text-sm text-gray-400 hover:text-black transition-colors" >
+              Quên mật khẩu?
+            </a>
+          </div>
             </div>
           </form>
           <div className="bg-muted relative hidden md:block">

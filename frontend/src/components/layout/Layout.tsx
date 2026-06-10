@@ -1,4 +1,5 @@
 import Header from "./Header";
+import Footer from "./Footer";
 import { Outlet } from "react-router";
 
 export default function Layout() {
@@ -8,9 +9,7 @@ export default function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="border-t mt-16 py-8 text-center text-sm text-gray-400">
-        © 2025 MOJI. All rights reserved.
-      </footer>
+      <Footer />
     </div>
   );
 }

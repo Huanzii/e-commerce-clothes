@@ -139,7 +139,6 @@ export const signOut = async (req, res) => {
 
 export const refreshToken = async (req, res) => {
   try {
-    // lấy refresh token từ cookie
     const token = req.cookies?.refreshToken;
     if (!token) {
       return res.status(401).json({ message: "Token không tồn tại." });
@@ -152,15 +151,23 @@ export const refreshToken = async (req, res) => {
       return res.status(403).json({ message: "Token không hợp lệ hoặc đã hết hạn" });
     }
 
-    // kiểm tra hết hạn chưa
-    if (session.expiresAt < new Date()) {
+   if (session.expiresAt < new Date()) {
+      await Session.deleteOne({ _id: session._id });
       return res.status(403).json({ message: "Token đã hết hạn." });
     }
 
+
+    const user = await User.findById(session.userId).select("admin");
+    if (!user) {
+      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    }
+
+    
     // tạo access token mới
     const accessToken = jwt.sign(
       {
         userId: session.userId,
+        admin: user.admin,
       },
       process.env.ACCESS_TOKEN_SECRET,
       { expiresIn: ACCESS_TOKEN_TTL }

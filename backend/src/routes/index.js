@@ -7,15 +7,20 @@ import orderRoutes from "./orderRoute.js";
 import reviewRoutes from "./reviewRoute.js";
 import adminUserRoutes from "./adminUserRoute.js";
 import { protectedRoute } from "../middlewares/authMiddleware.js";
+import adminRoute from "./adminRoute.js";
+import categoryRoutes from "./categoryRoute.js";
 
 const router = (app) => {
   app.use("/api/auth", authRoutes);
-  app.use("/api/products", productRoutes); // public
-  app.use("/api/reviews", reviewRoutes); // GET public, POST protected
+  app.use("/api/products", productRoutes);
+  app.use("/api/categories", categoryRoutes);
+  app.use("/api/reviews", reviewRoutes);
 
   app.use(protectedRoute);
   app.use("/api/users", userRoutes);
   app.use("/api/users/admin", adminUserRoutes);
+
+  app.use("/api/admin", protectedRoute, adminRoute);
 
   app.use("/api/cart", cartRoutes);
   app.use("/api/orders", orderRoutes);

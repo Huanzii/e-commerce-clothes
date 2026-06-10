@@ -6,6 +6,7 @@ const SignInPage = () => {
       <div className="w-full max-w-sm md:max-w-4xl">
         <SigninForm />
       </div>
+      
     </div>
   );
 };

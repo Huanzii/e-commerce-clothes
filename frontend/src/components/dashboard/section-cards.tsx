@@ -1,6 +1,13 @@
-import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
-
-import { Badge } from "@/components/ui/badge"
+import { useEffect, useState } from "react";
+import {
+  IconTrendingDown,
+  IconTrendingUp,
+  IconPackage,
+  IconShoppingCart,
+  IconUsers,
+  IconCurrencyDong,
+} from "@tabler/icons-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardAction,
@@ -8,95 +15,106 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
+} from "@/components/ui/card";
+import api from "@/lib/axios";
+
+interface Stats {
+  revenue: number;
+  revenueChange: number;
+  orders: number;
+  ordersChange: number;
+  users: number;
+  usersChange: number;
+  products: number;
+}
 
 export function SectionCards() {
+  const [stats, setStats] = useState<Stats>({
+    revenue: 0,
+    revenueChange: 0,
+    orders: 0,
+    ordersChange: 0,
+    users: 0,
+    usersChange: 0,
+    products: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get("/admin/stats")
+      .then(({ data }) => setStats(data))
+      .catch(() => {}) // fallback to 0 nếu API chưa có
+      .finally(() => setLoading(false));
+  }, []);
+
+  const cards = [
+    {
+      label: "Doanh thu tháng này",
+      value: `${(stats.revenue / 1_000_000).toFixed(1)}M₫`,
+      change: stats.revenueChange,
+      icon: IconCurrencyDong,
+      footer: "So với tháng trước",
+    },
+    {
+      label: "Đơn hàng",
+      value: stats.orders.toLocaleString("vi-VN"),
+      change: stats.ordersChange,
+      icon: IconShoppingCart,
+      footer: "Tổng số đơn",
+    },
+    {
+      label: "Khách hàng",
+      value: stats.users.toLocaleString("vi-VN"),
+      change: stats.usersChange,
+      icon: IconUsers,
+      footer: "Người dùng đã đăng ký",
+    },
+    {
+      label: "Sản phẩm",
+      value: stats.products.toLocaleString("vi-VN"),
+      change: 0,
+      icon: IconPackage,
+      footer: "Đang kinh doanh",
+    },
+  ];
+
   return (
-    <div className="*:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Total Revenue</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            $1,250.00
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Trending up this month <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">
-            Visitors for the last 6 months
-          </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>New Customers</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            1,234
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingDown />
-              -20%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Down 20% this period <IconTrendingDown className="size-4" />
-          </div>
-          <div className="text-muted-foreground">
-            Acquisition needs attention
-          </div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Active Accounts</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            45,678
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +12.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Strong user retention <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Engagement exceed targets</div>
-        </CardFooter>
-      </Card>
-      <Card className="@container/card">
-        <CardHeader>
-          <CardDescription>Growth Rate</CardDescription>
-          <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-            4.5%
-          </CardTitle>
-          <CardAction>
-            <Badge variant="outline">
-              <IconTrendingUp />
-              +4.5%
-            </Badge>
-          </CardAction>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1.5 text-sm">
-          <div className="line-clamp-1 flex gap-2 font-medium">
-            Steady performance increase <IconTrendingUp className="size-4" />
-          </div>
-          <div className="text-muted-foreground">Meets growth projections</div>
-        </CardFooter>
-      </Card>
+    <div className="grid grid-cols-1 gap-4 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+      {cards.map((card) => {
+        const isUp = card.change >= 0;
+        const TrendIcon = isUp ? IconTrendingUp : IconTrendingDown;
+        return (
+          <Card key={card.label} className="@container/card">
+            <CardHeader>
+              <CardDescription className="flex items-center gap-1.5">
+                <card.icon className="size-4 text-muted-foreground" />
+                {card.label}
+              </CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                {loading ? (
+                  <div className="h-8 w-24 bg-muted animate-pulse rounded" />
+                ) : (
+                  card.value
+                )}
+              </CardTitle>
+              {card.change !== 0 && (
+                <CardAction>
+                  <Badge variant="outline" className={isUp ? "text-green-600" : "text-rose-600"}>
+                    <TrendIcon className="size-3" />
+                    {isUp ? "+" : ""}{card.change}%
+                  </Badge>
+                </CardAction>
+              )}
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1 text-sm">
+              <div className="flex items-center gap-1 font-medium text-muted-foreground">
+                <TrendIcon className="size-4" />
+                {card.footer}
+              </div>
+            </CardFooter>
+          </Card>
+        );
+      })}
     </div>
-  )
+  );
 }

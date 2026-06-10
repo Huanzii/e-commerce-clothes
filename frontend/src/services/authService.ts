@@ -40,4 +40,24 @@ export const authService = {
     const res = await api.post("/auth/refresh", { withCredentials: true });
     return res.data.accessToken;
   },
+
+  forgotPassword: async (identifier: string) => {
+    const { data } = await api.post("/auth/forgot-password", { identifier });
+    return data;
+  },
+
+  verifyOtp: async (identifier: string, otp: string) => {
+    const { data } = await api.post("/auth/verify-otp", { identifier, otp });
+    return data;
+  },
+
+  resetPassword: async (token: string, newPassword: string) => {
+    const { data } = await api.post("/auth/reset-password", { token, newPassword });
+    return data;
+  },
+
+  verifyResetToken: async (token: string) => {
+    const { data } = await api.get(`/auth/verify-reset-token/${token}`);
+    return data;
+  },
 };
